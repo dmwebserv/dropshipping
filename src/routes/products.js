@@ -1,0 +1,69 @@
+import { Router } from "express";
+import { getAll, getById, insert, update, remove, query } from "../db.js";
+
+const router = Router();
+
+router.get("/", (req, res) => {
+  const products = getAll("products").map((p) => ({
+    ...p,
+    variants: query("variants", (v) => v.productId === p.id),
+  }));
+  res.json(products);
+});
+
+router.get("/:id", (req, res) => {
+  const product = getById("products", req.params.id);
+  if (!product) return res.status(404).json({ error: "Product not found" });
+  const variants = query("variants", (v) => v.productId === product.id);
+  res.json({ ...product, variants });
+});
+
+router.post("/", (req, res) => {
+  const { name, cost, price, compareAtPrice, description, imageUrl, supplierUrl, reviews } = req.body;
+  if (!name || cost == null || price == null) {
+    return res.status(400).json({ error: "name, cost and price are required" });
+  }
+  const product = insert("products", {
+    name,
+    cost: Number(cost),
+    price: Number(price),
+    compareAtPrice: compareAtPrice != null ? Number(compareAtPrice) : null,
+    description: description || "",
+    imageUrl: imageUrl || "",
+    supplierUrl: supplierUrl || "",
+    reviews: reviews || [],
+  });
+
+  // Every product starts with an implicit "Control" variant using its own defaults,
+  // so you always have a baseline to A/B test challenger variants against.
+  const control = insert("variants", {
+    productId: product.id,
+    name: "Control",
+    headline: product.name,
+    imageUrl: product.imageUrl,
+    visits: 0,
+    conversions: 0,
+  });
+
+  res.status(201).json({ ...product, variants: [control] });
+});
+
+router.put("/:id", (req, res) => {
+  const product = getById("products", req.params.id);
+  if (!product) return res.status(404).json({ error: "Product not found" });
+  const patch = { ...req.body };
+  ["cost", "price", "compareAtPrice"].forEach((k) => {
+    if (patch[k] != null) patch[k] = Number(patch[k]);
+  });
+  const updated = update("products", req.params.id, patch);
+  res.json(updated);
+});
+
+router.delete("/:id", (req, res) => {
+  const ok = remove("products", req.params.id);
+  if (!ok) return res.status(404).json({ error: "Product not found" });
+  query("variants", (v) => v.productId === req.params.id).forEach((v) => remove("variants", v.id));
+  res.status(204).end();
+});
+
+export default router;

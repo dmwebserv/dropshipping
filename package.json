@@ -1,0 +1,15 @@
+{
+  "name": "dropship-starter-kit",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MVP toolkit for starting a dropshipping store: product-page generator, storefront/checkout, and a margin + ad-spend + A/B-test dashboard.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
