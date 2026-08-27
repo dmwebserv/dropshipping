@@ -7,6 +7,60 @@ async function loadDashboard() {
   renderTiles(data.totals);
   renderProducts(data.products);
   fillVariantSelect(data.products);
+  loadOrders();
+}
+
+function formatAddress(addr) {
+  if (!addr) return "<em>no address on file</em>";
+  return [addr.name, addr.line1, addr.line2, `${addr.city || ""}, ${addr.state || ""} ${addr.postalCode || ""}`, addr.country]
+    .filter(Boolean)
+    .join("<br>");
+}
+
+async function loadOrders() {
+  const res = await fetch("/api/orders");
+  if (!res.ok) return;
+  const orders = await res.json();
+  const el = document.getElementById("orders");
+
+  if (orders.length === 0) {
+    el.innerHTML = `<p style="color:#6b6b6b">No orders yet.</p>`;
+    return;
+  }
+
+  const unfulfilled = orders.filter((o) => !o.fulfilled).length;
+
+  el.innerHTML = `
+    <p><strong>${unfulfilled}</strong> unfulfilled of ${orders.length} total</p>
+    <table>
+      <thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Revenue</th><th>Customer</th><th>Ship to</th><th>Fulfilled</th></tr></thead>
+      <tbody>
+        ${orders
+          .map(
+            (o) => `<tr>
+          <td>${new Date(o.createdAt).toLocaleDateString()}</td>
+          <td>${o.productName}${o.variantName ? ` (${o.variantName})` : ""}</td>
+          <td>${o.qty}</td>
+          <td>${money(o.revenue)}</td>
+          <td>${o.customerEmail || "—"}</td>
+          <td style="font-size:12px">${formatAddress(o.shippingAddress)}</td>
+          <td><input type="checkbox" class="fulfill-toggle" data-id="${o.id}" ${o.fulfilled ? "checked" : ""} /></td>
+        </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+
+  document.querySelectorAll(".fulfill-toggle").forEach((box) => {
+    box.addEventListener("change", async (e) => {
+      await fetch(`/api/orders/${e.target.dataset.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fulfilled: e.target.checked }),
+      });
+      loadOrders();
+    });
+  });
 }
 
 function renderTiles(totals) {

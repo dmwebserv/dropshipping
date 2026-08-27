@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getAll, getById, insert, update, remove, query } from "../db.js";
+import { requireAdminAuth } from "../adminAuth.js";
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get("/:id", (req, res) => {
   res.json({ ...product, variants });
 });
 
-router.post("/", (req, res) => {
+router.post("/", requireAdminAuth, (req, res) => {
   const { name, cost, price, compareAtPrice, description, imageUrl, supplierUrl, reviews } = req.body;
   if (!name || cost == null || price == null) {
     return res.status(400).json({ error: "name, cost and price are required" });
@@ -48,7 +49,7 @@ router.post("/", (req, res) => {
   res.status(201).json({ ...product, variants: [control] });
 });
 
-router.put("/:id", (req, res) => {
+router.put("/:id", requireAdminAuth, (req, res) => {
   const product = getById("products", req.params.id);
   if (!product) return res.status(404).json({ error: "Product not found" });
   const patch = { ...req.body };
@@ -59,7 +60,7 @@ router.put("/:id", (req, res) => {
   res.json(updated);
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", requireAdminAuth, (req, res) => {
   const ok = remove("products", req.params.id);
   if (!ok) return res.status(404).json({ error: "Product not found" });
   query("variants", (v) => v.productId === req.params.id).forEach((v) => remove("variants", v.id));

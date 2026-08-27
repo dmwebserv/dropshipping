@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Order confirmed</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="site-header">
+  <a href="/storefront.html" class="logo">Store</a>
+  <a href="/checkout.html" class="cart-link">Cart (<span id="cart-count">0</span>)</a>
+</header>
+
+<div class="checkout-wrap">
+  <h1>Thank you!</h1>
+  <p>Your order is confirmed — you'll get a receipt from Stripe by email shortly.</p>
+  <p><a href="/storefront.html">Continue shopping</a></p>
+</div>
+
+<script>
+  localStorage.setItem("cart", "[]");
+</script>
+</body>
+</html>

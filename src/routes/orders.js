@@ -1,16 +1,23 @@
 import { Router } from "express";
 import { getAll, getById, insert, update } from "../db.js";
+import { requireAdminAuth } from "../adminAuth.js";
 
 const router = Router();
 
-router.get("/", (req, res) => {
-  res.json(getAll("orders"));
+router.get("/", requireAdminAuth, (req, res) => {
+  const orders = getAll("orders")
+    .map((o) => {
+      const product = getById("products", o.productId);
+      const variant = getById("variants", o.variantId);
+      return { ...o, productName: product?.name || "Unknown", variantName: variant?.name || "" };
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  res.json(orders);
 });
 
-// items: [{ productId, variantId, qty }]
-// This is a checkout STUB: it records the order for analytics but does not
-// move real money. Wire in Stripe/PayPal here before taking live orders.
-router.post("/", (req, res) => {
+// Manual/test order entry for the admin — real customer orders are created by
+// the Stripe webhook (see src/routes/checkout.js) once a payment succeeds.
+router.post("/", requireAdminAuth, (req, res) => {
   const { items, customerEmail } = req.body;
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: "items array is required" });
@@ -31,12 +38,22 @@ router.post("/", (req, res) => {
       revenue: product.price * qty,
       cost: product.cost * qty,
       customerEmail: customerEmail || null,
+      shippingAddress: null,
+      fulfilled: false,
     });
     update("variants", variant.id, { conversions: variant.conversions + 1 });
     createdOrders.push(order);
   }
 
   res.status(201).json({ orders: createdOrders });
+});
+
+router.patch("/:id", requireAdminAuth, (req, res) => {
+  const order = getById("orders", req.params.id);
+  if (!order) return res.status(404).json({ error: "Order not found" });
+  const patch = {};
+  if (typeof req.body.fulfilled === "boolean") patch.fulfilled = req.body.fulfilled;
+  res.json(update("orders", req.params.id, patch));
 });
 
 export default router;

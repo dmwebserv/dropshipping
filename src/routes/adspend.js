@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { getAll, getById, insert } from "../db.js";
+import { requireAdminAuth } from "../adminAuth.js";
 
 const router = Router();
 
-router.get("/", (req, res) => {
+router.get("/", requireAdminAuth, (req, res) => {
   res.json(getAll("adSpend"));
 });
 
-router.post("/", (req, res) => {
+router.post("/", requireAdminAuth, (req, res) => {
   const { variantId, date, amount, source } = req.body;
   const variant = getById("variants", variantId);
   if (!variant) return res.status(400).json({ error: "Unknown variantId" });

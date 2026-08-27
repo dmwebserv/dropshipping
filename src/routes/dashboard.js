@@ -1,10 +1,11 @@
 import { Router } from "express";
 import { getAll } from "../db.js";
 import { compareVariants } from "../stats.js";
+import { requireAdminAuth } from "../adminAuth.js";
 
 const router = Router();
 
-router.get("/", (req, res) => {
+router.get("/", requireAdminAuth, (req, res) => {
   const products = getAll("products");
   const variants = getAll("variants");
   const orders = getAll("orders");

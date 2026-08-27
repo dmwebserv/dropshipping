@@ -54,31 +54,34 @@ function render() {
   });
 }
 
-document.getElementById("place-order").addEventListener("click", async () => {
+document.getElementById("place-order").addEventListener("click", async (e) => {
   const cart = readCart();
   if (cart.length === 0) return;
-  const email = document.getElementById("email").value;
 
-  const res = await fetch("/api/orders", {
+  const button = e.target;
+  button.disabled = true;
+  button.textContent = "Redirecting to secure checkout…";
+
+  const res = await fetch("/api/checkout/create-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       items: cart.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.qty })),
-      customerEmail: email || null,
     }),
   });
 
+  const data = await res.json();
+
   if (!res.ok) {
-    document.getElementById("confirmation").innerHTML = `<p style="color:#cf222e">Something went wrong placing the order.</p>`;
+    document.getElementById("confirmation").innerHTML = `<p style="color:#cf222e">${data.error || "Something went wrong."}</p>`;
+    button.disabled = false;
+    button.textContent = "Place Order";
     return;
   }
 
-  const data = await res.json();
-  writeCart([]);
-  document.getElementById("lines").innerHTML = "";
-  document.getElementById("total").textContent = "$0.00";
-  document.getElementById("confirmation").innerHTML =
-    `<p style="color:#1a7f37;font-weight:700">Order placed! ${data.orders.length} item(s) recorded. (Demo only — no real charge.)</p>`;
+  // Cart is cleared once the customer actually completes payment on Stripe's
+  // side (they land back on order-confirmed.html) — not here, in case they cancel.
+  window.location.href = data.url;
 });
 
 updateCartCount();
