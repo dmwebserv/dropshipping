@@ -1,4 +1,4 @@
-const money = (n) => `$${(n || 0).toFixed(2)}`;
+const money = (n) => `£${(n || 0).toFixed(2)}`;
 const pct = (n) => `${((n || 0) * 100).toFixed(1)}%`;
 
 async function loadDashboard() {

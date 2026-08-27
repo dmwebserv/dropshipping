@@ -82,10 +82,10 @@ export function generateProductPageHTML(product, variant) {
     }
 
     <div class="price-row">
-      <span class="price">$${product.price.toFixed(2)}</span>
+      <span class="price">£${product.price.toFixed(2)}</span>
       ${
         discountPct
-          ? `<span class="compare-at">$${product.compareAtPrice.toFixed(2)}</span><span class="discount-badge">${discountPct}% off</span>`
+          ? `<span class="compare-at">£${product.compareAtPrice.toFixed(2)}</span><span class="discount-badge">${discountPct}% off</span>`
           : ""
       }
     </div>

@@ -26,7 +26,7 @@ async function loadProducts() {
         <img src="${p.imageUrl || ""}" alt="${p.name}" />
         <div class="card-body">
           <h3>${p.name}</h3>
-          <div class="price">$${p.price.toFixed(2)}</div>
+          <div class="price">£${p.price.toFixed(2)}</div>
         </div>
       </a>`;
     })

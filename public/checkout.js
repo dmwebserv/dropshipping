@@ -29,18 +29,18 @@ function render() {
         <img src="${item.image || ""}" alt="${item.name}" />
         <div>
           <div>${item.name}</div>
-          <div style="color:#6b6b6b;font-size:13px">$${item.price.toFixed(2)} x
+          <div style="color:#6b6b6b;font-size:13px">£${item.price.toFixed(2)} x
             <input data-idx="${idx}" class="qty" type="number" min="1" value="${item.qty}" style="width:48px" />
           </div>
         </div>
       </div>
-      <div>$${(item.price * item.qty).toFixed(2)}</div>
+      <div>£${(item.price * item.qty).toFixed(2)}</div>
     </div>`
     )
     .join("");
 
   const sum = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  total.textContent = `$${sum.toFixed(2)}`;
+  total.textContent = `£${sum.toFixed(2)}`;
 
   document.querySelectorAll(".qty").forEach((input) => {
     input.addEventListener("change", (e) => {

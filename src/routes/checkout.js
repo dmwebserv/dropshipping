@@ -36,7 +36,7 @@ router.post("/create-session", async (req, res) => {
     line_items.push({
       quantity: qty,
       price_data: {
-        currency: "usd",
+        currency: "gbp",
         unit_amount: Math.round(product.price * 100),
         product_data: {
           name: product.name,
