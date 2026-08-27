@@ -137,8 +137,25 @@ function renderProducts(products) {
         .join("");
 
       return `<div class="product-block">
-        <h3>${p.name}</h3>
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h3>${p.name}</h3>
+          <div>
+            <button type="button" class="edit-product-btn" data-product-id="${p.id}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px">Edit</button>
+            <button type="button" class="delete-product-btn" data-product-id="${p.id}" data-product-name="${p.name.replace(/"/g, "&quot;")}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;color:#cf222e">Delete</button>
+          </div>
+        </div>
         <div class="meta">Price ${money(p.price)} · Cost ${money(p.cost)} · Margin ${pct(p.marginPct)} · Product profit ${money(p.totals.profit)}</div>
+
+        <form class="edit-product-form form-grid" data-product-id="${p.id}" style="display:none;margin-bottom:16px">
+          <label>Name <input name="name" value="${p.name.replace(/"/g, "&quot;")}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
+          <label>Cost <input name="cost" type="number" step="0.01" value="${p.cost}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
+          <label>Price <input name="price" type="number" step="0.01" value="${p.price}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
+          <div style="grid-column:1 / -1;display:flex;gap:8px">
+            <button type="submit" class="submit" style="margin-top:0">Save</button>
+            <button type="button" class="cancel-edit-btn" data-product-id="${p.id}" style="margin-top:12px;background:none;border:1px solid #e5e5e5;border-radius:6px;padding:0 14px;cursor:pointer">Cancel</button>
+          </div>
+        </form>
+
         <table>
           <thead><tr><th>Variant</th><th>Visits</th><th>Conv.</th><th>CVR</th><th>Revenue</th><th>Spend</th><th>ROAS</th><th>Profit</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -164,6 +181,47 @@ function renderProducts(products) {
         body: JSON.stringify({ name: fd.get("name"), headline: fd.get("headline") }),
       });
       form.reset();
+      loadDashboard();
+    });
+  });
+
+  document.querySelectorAll(".edit-product-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const form = document.querySelector(`.edit-product-form[data-product-id="${btn.dataset.productId}"]`);
+      if (form) form.style.display = "grid";
+    });
+  });
+
+  document.querySelectorAll(".cancel-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const form = document.querySelector(`.edit-product-form[data-product-id="${btn.dataset.productId}"]`);
+      if (form) form.style.display = "none";
+    });
+  });
+
+  document.querySelectorAll(".edit-product-form").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const productId = form.dataset.productId;
+      const fd = new FormData(form);
+      const res = await fetch(`/api/products/${productId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(fd.entries())),
+      });
+      if (res.ok) {
+        loadDashboard();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Could not save changes.");
+      }
+    });
+  });
+
+  document.querySelectorAll(".delete-product-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Delete "${btn.dataset.productName}"? This removes it and its variants (order history is kept).`)) return;
+      await fetch(`/api/products/${btn.dataset.productId}`, { method: "DELETE" });
       loadDashboard();
     });
   });
