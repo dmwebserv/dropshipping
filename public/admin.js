@@ -11,7 +11,71 @@ async function loadDashboard() {
   loadOrders();
   loadCandidates();
   loadSettings();
+  loadIdeas();
 }
+
+async function loadIdeas() {
+  const res = await fetch("/api/ideas");
+  if (!res.ok) return;
+  const ideas = await res.json();
+  const el = document.getElementById("ideas");
+
+  if (ideas.length === 0) {
+    el.innerHTML = `<p style="color:#6b6b6b">No ideas logged yet.</p>`;
+    return;
+  }
+
+  el.innerHTML = ideas
+    .map(
+      (idea) => `<div style="border-top:1px solid #e5e5e5;padding:10px 0;display:flex;justify-content:space-between;align-items:start;gap:12px">
+      <div>
+        <strong>${idea.name}</strong>${idea.category ? ` <span style="color:#6b6b6b;font-size:12px">(${idea.category})</span>` : ""}
+        ${idea.note ? `<div style="font-size:13px;color:#6b6b6b">${idea.note}</div>` : ""}
+        ${idea.sourceUrl ? `<div style="font-size:12px"><a href="${idea.sourceUrl}" target="_blank" rel="noopener">source</a></div>` : ""}
+      </div>
+      <div style="white-space:nowrap">
+        <button type="button" class="use-idea-btn" data-id="${idea.id}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px">Use this</button>
+        <button type="button" class="delete-idea-btn" data-id="${idea.id}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;color:#cf222e">Delete</button>
+      </div>
+    </div>`
+    )
+    .join("");
+
+  document.querySelectorAll(".use-idea-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idea = ideas.find((i) => i.id === btn.dataset.id);
+      if (!idea) return;
+      const form = document.getElementById("candidate-form");
+      form.querySelector('[name="name"]').value = idea.name;
+      form.querySelector('[name="name"]').scrollIntoView({ behavior: "smooth", block: "center" });
+      form.querySelector('[name="cost"]').focus();
+    });
+  });
+
+  document.querySelectorAll(".delete-idea-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await fetch(`/api/ideas/${btn.dataset.id}`, { method: "DELETE" });
+      loadIdeas();
+    });
+  });
+}
+
+document.getElementById("idea-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await fetch("/api/ideas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(fd.entries())),
+  });
+  if (res.ok) {
+    e.target.reset();
+    loadIdeas();
+  } else {
+    const data = await res.json().catch(() => ({}));
+    alert(data.error || "Could not add idea.");
+  }
+});
 
 function renderConfigBanner(config) {
   const el = document.getElementById("config-banner");

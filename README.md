@@ -58,6 +58,11 @@ enterprise infrastructure.
   products for you — live scraping of AliExpress/TikTok was tested and
   reliably blocked, so there's no pretending otherwise. "Use this" on a
   scored candidate pre-fills the Add Product form.
+- **Trend ideas** — a lighter-weight list above Research for qualitative
+  leads that don't have hard numbers yet (a trend article, a TikTok
+  Creative Center browse, Claude web-searching current trend roundups on
+  request). "Use this" sends the name into the Research scorer once you've
+  found the actual supplier listing and its real stats.
 
 ## Setting up tonight
 

@@ -13,6 +13,7 @@ const EMPTY = {
   orders: [],
   adSpend: [],
   candidates: [],
+  ideas: [],
   settings: { dailyAdBudget: null },
 };
 

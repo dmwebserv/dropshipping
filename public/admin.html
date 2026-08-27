@@ -29,6 +29,19 @@
   </div>
 
   <div class="admin-section">
+    <h2>Trend ideas</h2>
+    <p style="color:#6b6b6b;font-size:13px">Leads worth chasing — from trend articles, TikTok Creative Center, an ad-spy tool, or Claude searching the web for you. No hard numbers yet; "Use this" sends the name into Research below so you can pull real stats once you've found the actual supplier listing.</p>
+    <form id="idea-form" class="form-grid">
+      <label>Name <input name="name" required /></label>
+      <label>Category <input name="category" placeholder="e.g. beauty devices" /></label>
+      <label class="full-row">Note <input name="note" placeholder="Why it's worth a look" /></label>
+      <label class="full-row">Source URL <input name="sourceUrl" placeholder="https://..." /></label>
+      <button class="submit full-row" type="submit">Add idea</button>
+    </form>
+    <div id="ideas" style="margin-top:16px"></div>
+  </div>
+
+  <div class="admin-section">
     <h2>Research — compare product candidates</h2>
     <p style="color:#6b6b6b;font-size:13px">Paste in stats for products you've found manually (AliExpress, an ad-spy tool, TikTok Creative Center). This scores and ranks them by margin + supplier social proof — a rough heuristic to speed up comparing options, not a prediction anything will sell.</p>
     <form id="candidate-form" class="form-grid">
