@@ -7,7 +7,24 @@ async function loadDashboard() {
   renderTiles(data.totals);
   renderProducts(data.products);
   fillVariantSelect(data.products);
+  renderConfigBanner(data.config);
   loadOrders();
+}
+
+function renderConfigBanner(config) {
+  const el = document.getElementById("config-banner");
+  if (!config) return;
+  const missing = [];
+  if (!config.stripeConfigured) missing.push("STRIPE_SECRET_KEY");
+  if (!config.webhookConfigured) missing.push("STRIPE_WEBHOOK_SECRET");
+  if (missing.length === 0) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `<div class="config-warning">
+    <strong>Checkout won't work yet</strong>
+    Missing environment variable${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Add ${missing.length > 1 ? "them" : "it"} and restart the server before advertising this store.
+  </div>`;
 }
 
 function formatAddress(addr) {

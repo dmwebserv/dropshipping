@@ -49,7 +49,17 @@ export function generateProductPageHTML(product, variant) {
 </head>
 <body class="product-page">
 <script>
-  fetch("/api/variants/${variant.id}/visit", { method: "POST" }).catch(() => {});
+  // Count each visitor once per browser session, not once per page load —
+  // otherwise refreshing/navigating back and forth inflates visit counts and
+  // silently deflates the conversion rate the A/B test relies on.
+  (function () {
+    const key = "visited_${variant.id}";
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    fetch("/api/variants/${variant.id}/visit", { method: "POST" }).catch(() => {});
+  })();
 </script>
 
 <header class="site-header">
@@ -82,9 +92,11 @@ export function generateProductPageHTML(product, variant) {
 
     ${unitsSold > 0 ? `<p class="social-proof">${unitsSold} sold so far</p>` : ""}
 
-    <ul class="benefits">
-      ${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("\n")}
-    </ul>
+    ${
+      bullets.length
+        ? `<ul class="benefits">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("\n")}</ul>`
+        : ""
+    }
 
     <div class="buy-box">
       <button class="btn-primary" id="add-to-cart">Add to Cart</button>

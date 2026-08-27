@@ -33,6 +33,11 @@ enterprise infrastructure.
   sales/product-management API route is locked behind HTTP Basic Auth
   (`ADMIN_USER` / `ADMIN_PASSWORD`). The storefront, product pages, and
   checkout stay public, as they need to.
+- **Deploy configs** — `Dockerfile` + `fly.toml` for Fly.io, a `Procfile`
+  for Railway/Render-style platforms, and a `/health` endpoint for whichever
+  host wants one.
+- **One-click data backup** — `/api/backup` (admin-only) downloads the
+  entire JSON database, since it's the only copy of your data on most hosts.
 
 ## Setting up tonight
 
@@ -90,16 +95,28 @@ are the easiest fits (both support attaching a small persistent volume);
 Render works too but its free tier's disk is wiped on every redeploy, so
 you'd lose orders if you push a code change.
 
-Quick path with Railway:
+Quick path with Railway (no config file needed — it auto-detects Node from
+`package.json`/`Procfile`):
 1. New Project → Deploy from GitHub repo → this repo.
 2. Add a Volume, mount it at `/app/data` (this is where `db.json` lives).
 3. Add the same environment variables from your `.env` (`ADMIN_USER`,
    `ADMIN_PASSWORD`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`).
 4. Deploy. Railway gives you a public URL like
    `https://your-app.up.railway.app`.
-5. Go back to Stripe's webhook settings and point it at that URL (step 3).
 
-Once that's live, `https://your-app.up.railway.app/p/<productId>?v=<variantId>`
+Quick path with Fly.io instead (uses the included `Dockerfile`/`fly.toml`):
+```bash
+fly launch --no-deploy   # detects fly.toml; rename the app when it asks
+fly volumes create data --size 1
+fly secrets set ADMIN_USER=... ADMIN_PASSWORD=... STRIPE_SECRET_KEY=... STRIPE_WEBHOOK_SECRET=...
+fly deploy
+```
+
+Either way, once you have a public URL: go back to Stripe's webhook settings
+and point the endpoint at `https://<your-url>/api/stripe/webhook` (step 3).
+`GET /health` is a plain 200 for whichever host's health check expects one.
+
+Once that's live, `https://<your-url>/p/<productId>?v=<variantId>`
 is the link you put in your TikTok/Meta ad.
 
 ### 5. Add products and start advertising
@@ -124,6 +141,20 @@ view records a visit; each completed checkout records a conversion. Once
 both variants have 30+ visits, the dashboard runs a two-proportion z-test
 and tells you whether one variant is a statistically significant winner —
 not just "which number is bigger today."
+
+## Operational notes
+
+- **Back up your data.** Everything lives in one `data/db.json` file with no
+  automatic backups. Download a snapshot any time from the "Backup" section
+  in `/admin.html` (or `GET /api/backup` directly) — do this before any
+  redeploy on a host without a persistent volume.
+- **Single instance only.** The JSON file is in-memory + on-disk state for
+  one running process. Don't scale this to multiple replicas/regions — a
+  second instance would have its own separate, diverging copy of the data.
+- **Visit counts are deduped per browser session**, not per page load, so
+  refreshing a product page doesn't inflate the A/B test's numbers.
+- The admin dashboard shows a banner if `STRIPE_SECRET_KEY` or
+  `STRIPE_WEBHOOK_SECRET` isn't set — don't start advertising until it's gone.
 
 ## What this doesn't do (on purpose)
 

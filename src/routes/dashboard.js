@@ -83,7 +83,14 @@ router.get("/", requireAdminAuth, (req, res) => {
     { revenue: 0, cost: 0, spend: 0, profit: 0 }
   );
 
-  res.json({ products: productRows, totals: grand });
+  res.json({
+    products: productRows,
+    totals: grand,
+    config: {
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+      webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+    },
+  });
 });
 
 export default router;

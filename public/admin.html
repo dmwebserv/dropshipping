@@ -14,6 +14,7 @@
 
 <div class="admin-wrap">
   <h1>Dashboard</h1>
+  <div id="config-banner"></div>
   <div id="stat-tiles" class="stat-row"></div>
 
   <div class="admin-section">
@@ -59,6 +60,12 @@
     <h2>Orders to fulfill</h2>
     <p style="color:#6b6b6b;font-size:13px">Real orders land here automatically once Stripe is configured — go buy each unfulfilled item from your supplier and ship it to the address shown, then check it off.</p>
     <div id="orders"></div>
+  </div>
+
+  <div class="admin-section">
+    <h2>Backup</h2>
+    <p style="color:#6b6b6b;font-size:13px">Your data lives in one JSON file with no automatic backups. Download a copy before any redeploy.</p>
+    <a class="submit" style="display:inline-block;text-decoration:none" href="/api/backup" download>Download backup (.json)</a>
   </div>
 </div>
 

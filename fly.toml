@@ -1,0 +1,27 @@
+# fly.io deploy config. Run `fly launch --no-deploy` once to create the app
+# (it will offer to overwrite this file — say no, or re-paste this after),
+# then `fly volumes create data --size 1` and `fly deploy`.
+app = "dropshipping-starter" # fly will ask you to rename this to something unique
+
+[build]
+
+[env]
+  PORT = "3000"
+
+[[mounts]]
+  source = "data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"

@@ -13,6 +13,7 @@ import ordersRouter from "./src/routes/orders.js";
 import adSpendRouter from "./src/routes/adspend.js";
 import dashboardRouter from "./src/routes/dashboard.js";
 import checkoutRouter, { stripeWebhookHandler } from "./src/routes/checkout.js";
+import backupRouter from "./src/routes/backup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -34,6 +35,12 @@ app.use("/api/orders", ordersRouter);
 app.use("/api/adspend", adSpendRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/checkout", checkoutRouter);
+app.use("/api/backup", backupRouter);
+
+// Health check for hosting platforms (Railway/Fly/Render all probe something).
+app.get("/health", (req, res) => res.status(200).send("ok"));
+
+app.get("/", (req, res) => res.redirect("/storefront.html"));
 
 // The product-page generator in action: GET /p/:productId?v=<variantId>
 app.get("/p/:productId", (req, res) => {
@@ -49,6 +56,8 @@ app.get("/p/:productId", (req, res) => {
 
   res.send(generateProductPageHTML(product, variant));
 });
+
+app.use((req, res) => res.status(404).send("Not found"));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

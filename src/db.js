@@ -57,3 +57,9 @@ export function remove(collection, id) {
 export function query(collection, predicate) {
   return state[collection].filter(predicate);
 }
+
+// Full snapshot for the admin backup/export route — this JSON file is the
+// only copy of your data, so make it easy to pull a copy out regularly.
+export function dumpAll() {
+  return structuredClone(state);
+}

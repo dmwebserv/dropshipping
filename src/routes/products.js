@@ -24,6 +24,9 @@ router.post("/", requireAdminAuth, (req, res) => {
   if (!name || cost == null || price == null) {
     return res.status(400).json({ error: "name, cost and price are required" });
   }
+  if (Number(cost) < 0 || Number(price) < 0 || Number.isNaN(Number(cost)) || Number.isNaN(Number(price))) {
+    return res.status(400).json({ error: "cost and price must be non-negative numbers" });
+  }
   const product = insert("products", {
     name,
     cost: Number(cost),
