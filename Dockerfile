@@ -7,10 +7,10 @@ RUN npm ci --omit=dev
 
 COPY . .
 
-# db.json lives here — mount a volume at this path on any host that supports
-# one (Fly.io, Railway) so orders survive restarts/redeploys.
+# db.json lives here. Don't declare this a Docker VOLUME — Railway rejects
+# that instruction outright; mount a persistent volume at this path through
+# the host's own UI instead (Railway: Settings -> Volumes; Fly: see fly.toml).
 RUN mkdir -p /app/data
-VOLUME /app/data
 
 ENV PORT=3000
 EXPOSE 3000
