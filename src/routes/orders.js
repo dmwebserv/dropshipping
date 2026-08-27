@@ -15,6 +15,52 @@ router.get("/", requireAdminAuth, (req, res) => {
   res.json(orders);
 });
 
+// Bookkeeping export — every order with its shipping/customer details, as CSV.
+router.get("/export.csv", requireAdminAuth, (req, res) => {
+  const orders = getAll("orders")
+    .map((o) => {
+      const product = getById("products", o.productId);
+      const variant = getById("variants", o.variantId);
+      return { ...o, productName: product?.name || "Unknown", variantName: variant?.name || "" };
+    })
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+  const headers = [
+    "Date", "Product", "Variant", "Qty", "Revenue", "Cost", "CustomerEmail",
+    "ShipName", "ShipLine1", "ShipLine2", "ShipCity", "ShipState", "ShipPostalCode", "ShipCountry",
+    "Fulfilled", "StripeSessionId",
+  ];
+  const rows = orders.map((o) => [
+    o.createdAt,
+    o.productName,
+    o.variantName,
+    o.qty,
+    o.revenue,
+    o.cost,
+    o.customerEmail || "",
+    o.shippingAddress?.name || "",
+    o.shippingAddress?.line1 || "",
+    o.shippingAddress?.line2 || "",
+    o.shippingAddress?.city || "",
+    o.shippingAddress?.state || "",
+    o.shippingAddress?.postalCode || "",
+    o.shippingAddress?.country || "",
+    o.fulfilled ? "yes" : "no",
+    o.stripeSessionId || "",
+  ]);
+
+  const csvEscape = (v) => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [headers, ...rows].map((r) => r.map(csvEscape).join(",")).join("\n");
+
+  const date = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Disposition", `attachment; filename="orders-${date}.csv"`);
+  res.send(csv);
+});
+
 // Manual/test order entry for the admin — real customer orders are created by
 // the Stripe webhook (see src/routes/checkout.js) once a payment succeeds.
 router.post("/", requireAdminAuth, (req, res) => {

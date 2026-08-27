@@ -38,6 +38,26 @@ enterprise infrastructure.
   host wants one.
 - **One-click data backup** — `/api/backup` (admin-only) downloads the
   entire JSON database, since it's the only copy of your data on most hosts.
+  `/api/orders/export.csv` gives you just the orders as a spreadsheet, for
+  bookkeeping.
+- **Ad spend budgets** — set an optional per-product ad budget cap and/or a
+  global daily budget in `/admin.html`. The dashboard shows spend against
+  both and warns once you're over — it doesn't block spending, it just makes
+  sure you notice.
+- **Kill-signal flags** — each variant is automatically flagged once it's
+  burned real ad spend with nothing to show for it (150+ visits with zero
+  conversions, or spend that's exceeded revenue). Cutting these fast is the
+  single biggest lever on whether this makes money — more than which
+  product you picked.
+- **Product research scorer** — a "Research" section in `/admin.html` where
+  you paste in stats for candidates you found manually (AliExpress, an
+  ad-spy tool, TikTok Creative Center) — cost, planned price, supplier sold
+  count, supplier rating — and it scores/ranks them by margin + social
+  proof (`src/scoring.js`, formula is fully visible, not a black box). This
+  is a decision-support tool, not product discovery: nothing here finds
+  products for you — live scraping of AliExpress/TikTok was tested and
+  reliably blocked, so there's no pretending otherwise. "Use this" on a
+  scored candidate pre-fills the Add Product form.
 
 ## Setting up tonight
 

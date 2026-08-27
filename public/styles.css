@@ -92,6 +92,7 @@ th { color: var(--muted); font-weight: 600; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .badge.win { background: #dafbe1; color: var(--good); }
 .badge.pending { background: var(--panel); color: var(--muted); }
+.badge.weak { background: #fde2e1; color: var(--bad); }
 .product-block { margin-bottom: 28px; }
 .product-block h3 { margin-bottom: 4px; }
 .product-block .meta { color: var(--muted); font-size: 13px; margin-bottom: 10px; }

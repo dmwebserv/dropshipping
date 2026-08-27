@@ -14,6 +14,8 @@ import adSpendRouter from "./src/routes/adspend.js";
 import dashboardRouter from "./src/routes/dashboard.js";
 import checkoutRouter, { stripeWebhookHandler } from "./src/routes/checkout.js";
 import backupRouter from "./src/routes/backup.js";
+import candidatesRouter from "./src/routes/candidates.js";
+import settingsRouter from "./src/routes/settings.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -36,6 +38,8 @@ app.use("/api/adspend", adSpendRouter);
 app.use("/api/dashboard", dashboardRouter);
 app.use("/api/checkout", checkoutRouter);
 app.use("/api/backup", backupRouter);
+app.use("/api/candidates", candidatesRouter);
+app.use("/api/settings", settingsRouter);
 
 // Health check for hosting platforms (Railway/Fly/Render all probe something).
 app.get("/health", (req, res) => res.status(200).send("ok"));

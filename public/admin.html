@@ -18,6 +18,33 @@
   <div id="stat-tiles" class="stat-row"></div>
 
   <div class="admin-section">
+    <h2>Spending</h2>
+    <p style="color:#6b6b6b;font-size:13px">Set a daily ad spend limit as a sanity check — this is a display-only warning, it doesn't stop you spending, it just makes sure you notice.</p>
+    <form id="settings-form" style="display:flex;gap:8px;align-items:center">
+      <label style="display:flex;flex-direction:column;font-size:13px;color:#6b6b6b;gap:4px">Daily ad budget (£, blank = no limit)
+        <input name="dailyAdBudget" type="number" step="0.01" style="padding:8px 10px;border:1px solid #e5e5e5;border-radius:6px" />
+      </label>
+      <button type="submit" class="submit" style="margin-top:12px">Save</button>
+    </form>
+  </div>
+
+  <div class="admin-section">
+    <h2>Research — compare product candidates</h2>
+    <p style="color:#6b6b6b;font-size:13px">Paste in stats for products you've found manually (AliExpress, an ad-spy tool, TikTok Creative Center). This scores and ranks them by margin + supplier social proof — a rough heuristic to speed up comparing options, not a prediction anything will sell.</p>
+    <form id="candidate-form" class="form-grid">
+      <label>Name <input name="name" required /></label>
+      <label>Supplier URL <input name="supplierUrl" placeholder="https://aliexpress.com/..." /></label>
+      <label>Supplier cost (£) <input name="cost" type="number" step="0.01" required /></label>
+      <label>Your planned price (£) <input name="price" type="number" step="0.01" required /></label>
+      <label>Supplier sold count <input name="supplierSoldCount" type="number" step="1" placeholder="e.g. 2400" /></label>
+      <label>Supplier rating (0-5) <input name="supplierRating" type="number" step="0.1" min="0" max="5" placeholder="e.g. 4.6" /></label>
+      <label>Image URL <input name="imageUrl" placeholder="https://..." /></label>
+      <button class="submit full-row" type="submit">Score candidate</button>
+    </form>
+    <div id="candidates" style="margin-top:16px"></div>
+  </div>
+
+  <div class="admin-section">
     <h2>Add a product</h2>
     <form id="product-form" class="form-grid">
       <label>Name <input name="name" required /></label>
@@ -25,6 +52,7 @@
       <label>Your cost per unit (£) <input name="cost" type="number" step="0.01" required /></label>
       <label>Your price (£) <input name="price" type="number" step="0.01" required /></label>
       <label>Compare-at price, optional (£) <input name="compareAtPrice" type="number" step="0.01" /></label>
+      <label>Ad budget cap, optional (£) <input name="adBudgetCap" type="number" step="0.01" placeholder="Pause testing past this spend" /></label>
       <label>Image URL <input name="imageUrl" placeholder="https://..." /></label>
       <label class="full-row">Description (one benefit per line/sentence)
         <textarea name="description" rows="4"></textarea>
@@ -60,6 +88,7 @@
     <h2>Orders to fulfill</h2>
     <p style="color:#6b6b6b;font-size:13px">Real orders land here automatically once Stripe is configured — go buy each unfulfilled item from your supplier and ship it to the address shown, then check it off.</p>
     <div id="orders"></div>
+    <a class="submit" style="display:inline-block;text-decoration:none;margin-top:12px" href="/api/orders/export.csv" download>Export orders as CSV</a>
   </div>
 
   <div class="admin-section">

@@ -20,7 +20,7 @@ router.get("/:id", (req, res) => {
 });
 
 router.post("/", requireAdminAuth, (req, res) => {
-  const { name, cost, price, compareAtPrice, description, imageUrl, supplierUrl, reviews } = req.body;
+  const { name, cost, price, compareAtPrice, adBudgetCap, description, imageUrl, supplierUrl, reviews } = req.body;
   if (!name || cost == null || price == null) {
     return res.status(400).json({ error: "name, cost and price are required" });
   }
@@ -31,7 +31,8 @@ router.post("/", requireAdminAuth, (req, res) => {
     name,
     cost: Number(cost),
     price: Number(price),
-    compareAtPrice: compareAtPrice != null ? Number(compareAtPrice) : null,
+    compareAtPrice: compareAtPrice != null && compareAtPrice !== "" ? Number(compareAtPrice) : null,
+    adBudgetCap: adBudgetCap != null && adBudgetCap !== "" ? Number(adBudgetCap) : null,
     description: description || "",
     imageUrl: imageUrl || "",
     supplierUrl: supplierUrl || "",
@@ -56,9 +57,13 @@ router.put("/:id", requireAdminAuth, (req, res) => {
   const product = getById("products", req.params.id);
   if (!product) return res.status(404).json({ error: "Product not found" });
   const patch = { ...req.body };
-  ["cost", "price", "compareAtPrice"].forEach((k) => {
-    if (patch[k] != null) patch[k] = Number(patch[k]);
+  ["cost", "price", "compareAtPrice", "adBudgetCap"].forEach((k) => {
+    if (patch[k] === "") patch[k] = null;
+    else if (patch[k] != null) patch[k] = Number(patch[k]);
   });
+  if (patch.cost < 0 || patch.price < 0) {
+    return res.status(400).json({ error: "cost and price must be non-negative numbers" });
+  }
   const updated = update("products", req.params.id, patch);
   res.json(updated);
 });

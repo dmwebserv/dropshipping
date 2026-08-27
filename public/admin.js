@@ -4,11 +4,13 @@ const pct = (n) => `${((n || 0) * 100).toFixed(1)}%`;
 async function loadDashboard() {
   const res = await fetch("/api/dashboard");
   const data = await res.json();
-  renderTiles(data.totals);
+  renderTiles(data.totals, data.spending);
   renderProducts(data.products);
   fillVariantSelect(data.products);
   renderConfigBanner(data.config);
   loadOrders();
+  loadCandidates();
+  loadSettings();
 }
 
 function renderConfigBanner(config) {
@@ -80,7 +82,7 @@ async function loadOrders() {
   });
 }
 
-function renderTiles(totals) {
+function renderTiles(totals, spending) {
   const tiles = [
     { label: "Revenue", value: money(totals.revenue) },
     { label: "COGS", value: money(totals.cost) },
@@ -91,12 +93,113 @@ function renderTiles(totals) {
       cls: totals.profit >= 0 ? "pos" : "neg",
     },
   ];
+  if (spending) {
+    tiles.push({
+      label: spending.dailyBudget != null ? `Today's spend / £${spending.dailyBudget.toFixed(0)} budget` : "Today's spend",
+      value: money(spending.today),
+      cls: spending.overDailyBudget ? "neg" : "",
+    });
+  }
   document.getElementById("stat-tiles").innerHTML = tiles
     .map(
       (t) => `<div class="stat-tile"><div class="label">${t.label}</div><div class="value ${t.cls || ""}">${t.value}</div></div>`
     )
     .join("");
 }
+
+async function loadSettings() {
+  const res = await fetch("/api/settings");
+  if (!res.ok) return;
+  const settings = await res.json();
+  const input = document.querySelector('#settings-form input[name="dailyAdBudget"]');
+  if (input) input.value = settings.dailyAdBudget ?? "";
+}
+
+document.getElementById("settings-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const value = fd.get("dailyAdBudget");
+  await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dailyAdBudget: value === "" ? null : value }),
+  });
+  loadDashboard();
+});
+
+const scoreBadgeClass = (score) => (score >= 70 ? "win" : score >= 40 ? "pending" : "weak");
+
+async function loadCandidates() {
+  const res = await fetch("/api/candidates");
+  if (!res.ok) return;
+  const candidates = await res.json();
+  const el = document.getElementById("candidates");
+
+  if (candidates.length === 0) {
+    el.innerHTML = `<p style="color:#6b6b6b">No candidates yet — add one above to start comparing.</p>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <table>
+      <thead><tr><th>Name</th><th>Score</th><th>Margin</th><th>Sold</th><th>Rating</th><th></th></tr></thead>
+      <tbody>
+        ${candidates
+          .map(
+            (c) => `<tr>
+          <td>${c.name}</td>
+          <td><span class="badge ${scoreBadgeClass(c.score)}">${c.score}/100</span></td>
+          <td>${pct(c.marginPct)}</td>
+          <td>${c.supplierSoldCount || "—"}</td>
+          <td>${c.supplierRating || "—"}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="use-candidate-btn" data-id="${c.id}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px">Use this</button>
+            <button type="button" class="delete-candidate-btn" data-id="${c.id}" style="background:none;border:1px solid #e5e5e5;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;color:#cf222e">Delete</button>
+          </td>
+        </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+
+  document.querySelectorAll(".use-candidate-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const candidate = candidates.find((c) => c.id === btn.dataset.id);
+      if (!candidate) return;
+      const form = document.getElementById("product-form");
+      form.querySelector('[name="name"]').value = candidate.name;
+      form.querySelector('[name="cost"]').value = candidate.cost;
+      form.querySelector('[name="price"]').value = candidate.price;
+      form.querySelector('[name="imageUrl"]').value = candidate.imageUrl || "";
+      form.querySelector('[name="supplierUrl"]').value = candidate.supplierUrl || "";
+      form.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  document.querySelectorAll(".delete-candidate-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await fetch(`/api/candidates/${btn.dataset.id}`, { method: "DELETE" });
+      loadCandidates();
+    });
+  });
+}
+
+document.getElementById("candidate-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const res = await fetch("/api/candidates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.fromEntries(fd.entries())),
+  });
+  if (res.ok) {
+    e.target.reset();
+    loadCandidates();
+  } else {
+    const data = await res.json().catch(() => ({}));
+    alert(data.error || "Could not add candidate.");
+  }
+});
 
 function renderProducts(products) {
   const el = document.getElementById("products");
@@ -119,10 +222,15 @@ function renderProducts(products) {
         <td>${money(v.spend)}</td>
         <td>${v.roas != null ? v.roas.toFixed(2) + "x" : "—"}</td>
         <td class="${v.profit >= 0 ? "pos" : "neg"}">${money(v.profit)}</td>
+        <td>${v.flags.map((f) => `<span class="badge" style="background:#fde2e1;color:#cf222e">${f.message}</span>`).join(" ")}</td>
         <td class="page-link"><a href="/p/${p.id}?v=${v.id}" target="_blank">view page</a></td>
       </tr>`
         )
         .join("");
+
+      const budgetLine = p.budget
+        ? `<div class="meta" style="${p.budget.status === "over" ? "color:#cf222e;font-weight:600" : p.budget.status === "warning" ? "color:#9a6700;font-weight:600" : ""}">Ad budget: ${money(p.budget.spent)} / ${money(p.budget.cap)} (${pct(p.budget.pct)})${p.budget.status === "over" ? " — over budget, consider pausing" : ""}</div>`
+        : "";
 
       const testRows = p.tests
         .map((t) => {
@@ -145,11 +253,13 @@ function renderProducts(products) {
           </div>
         </div>
         <div class="meta">Price ${money(p.price)} · Cost ${money(p.cost)} · Margin ${pct(p.marginPct)} · Product profit ${money(p.totals.profit)}</div>
+        ${budgetLine}
 
         <form class="edit-product-form form-grid" data-product-id="${p.id}" style="display:none;margin-bottom:16px">
           <label>Name <input name="name" value="${p.name.replace(/"/g, "&quot;")}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
           <label>Cost <input name="cost" type="number" step="0.01" value="${p.cost}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
           <label>Price <input name="price" type="number" step="0.01" value="${p.price}" required style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
+          <label>Ad budget cap (£, optional) <input name="adBudgetCap" type="number" step="0.01" value="${p.adBudgetCap ?? ""}" style="padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px" /></label>
           <div style="grid-column:1 / -1;display:flex;gap:8px">
             <button type="submit" class="submit" style="margin-top:0">Save</button>
             <button type="button" class="cancel-edit-btn" data-product-id="${p.id}" style="margin-top:12px;background:none;border:1px solid #e5e5e5;border-radius:6px;padding:0 14px;cursor:pointer">Cancel</button>
@@ -157,7 +267,7 @@ function renderProducts(products) {
         </form>
 
         <table>
-          <thead><tr><th>Variant</th><th>Visits</th><th>Conv.</th><th>CVR</th><th>Revenue</th><th>Spend</th><th>ROAS</th><th>Profit</th><th></th></tr></thead>
+          <thead><tr><th>Variant</th><th>Visits</th><th>Conv.</th><th>CVR</th><th>Revenue</th><th>Spend</th><th>ROAS</th><th>Profit</th><th>Signal</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         ${testRows}

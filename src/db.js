@@ -7,7 +7,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
 const DB_FILE = join(DATA_DIR, "db.json");
 
-const EMPTY = { products: [], variants: [], orders: [], adSpend: [] };
+const EMPTY = {
+  products: [],
+  variants: [],
+  orders: [],
+  adSpend: [],
+  candidates: [],
+  settings: { dailyAdBudget: null },
+};
 
 function load() {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
@@ -15,7 +22,10 @@ function load() {
     writeFileSync(DB_FILE, JSON.stringify(EMPTY, null, 2));
     return structuredClone(EMPTY);
   }
-  return JSON.parse(readFileSync(DB_FILE, "utf8"));
+  // Merge onto EMPTY so a db.json written before a new collection/setting was
+  // added (e.g. an already-deployed store) doesn't crash on a missing key.
+  const loaded = JSON.parse(readFileSync(DB_FILE, "utf8"));
+  return { ...structuredClone(EMPTY), ...loaded, settings: { ...EMPTY.settings, ...loaded.settings } };
 }
 
 let state = load();
@@ -62,4 +72,14 @@ export function query(collection, predicate) {
 // only copy of your data, so make it easy to pull a copy out regularly.
 export function dumpAll() {
   return structuredClone(state);
+}
+
+export function getSettings() {
+  return state.settings;
+}
+
+export function updateSettings(patch) {
+  state.settings = { ...state.settings, ...patch };
+  save();
+  return state.settings;
 }
